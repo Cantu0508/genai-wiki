@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>El lenguaje aprendido por las máquinas</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0c0c13; }
+  button { font-family: system-ui, sans-serif; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0c0c13; }
+  ::-webkit-scrollbar-thumb { background: #2e2c40; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+
+// ─── DESIGN TOKENS ───────────────────────────────────────────────────────────
+const T = {
+  bg: "#0c0c13", s1: "#111119", s2: "#16161f", border: "#1f1f30",
+  text: "#e2ddd6", muted: "#7a7890", dim: "#2e2c40",
+  academia: "#7eb8c8", industry: "#c8a96e", policy: "#c87e9e",
+  money: "#9ec87e", concept: "#a07ec8", paper: "#c8c87e",
+};
+
+// ─── ENTITY DATABASE ─────────────────────────────────────────────────────────
+const ENTITIES = {
+
+  // ── PERSONAS ──────────────────────────────────────────────────────────────
+  "Alan Turing": {
+    type: "person", color: T.academia,
+    born: "1912, Londres", died: "1954",
+    role: "Matemático, criptógrafo, padre de la computación",
+    photo: "🧮",
+    summary: "Turing no era un investigador de IA —el campo no existía. Era matemático y criptógrafo. Pero en 1950 publicó un paper que plantó la pregunta fundacional del campo con una precisión que nadie ha superado.",
+    contributions: [
+      { year: "1936", text: "Publica 'On Computable Numbers', definiendo la Máquina de Turing — el modelo teórico de toda computación moderna." },
+      { year: "1939–1945", text: "En Bletchley Park descifra Enigma, el código nazi. Su trabajo acorta la guerra varios años. Es el primer caso de inteligencia artificial aplicada a un problema real." },
+      { year: "1950", text: "Publica 'Computing Machinery and Intelligence' en la revista Mind. Propone el 'Juego de Imitación' (luego llamado Test de Turing): si una máquina puede conversar de forma indistinguible de un humano, debemos considerar que 'piensa'. También anticipa objeciones: el argumento de la conciencia, el argumento teológico, el argumento de la originalidad." },
+      { year: "1952", text: "Es procesado por 'indecencia grave' (homosexualidad). Acepta castración química como alternativa a la cárcel." },
+      { year: "1954", text: "Muere por envenenamiento con cianuro. El veredicto oficial es suicidio; algunos historiadores lo consideran accidental." },
+    ],
+    connections: ["John McCarthy", "Marvin Minsky", "Dartmouth College"],
+    legacy: "El Test de Turing sigue siendo el referente filosófico del campo, aunque la mayoría de los investigadores modernos lo consideran insuficiente como definición de inteligencia. ChatGPT pasa versiones del test; eso no resuelve la pregunta que Turing hizo.",
+  },
+
+  "John McCarthy": {
+    type: "person", color: T.academia,
+    born: "1927, Boston", died: "2011",
+    role: "Matemático, fundador del campo de la IA",
+    photo: "🔣",
+    summary: "McCarthy acuñó el término 'Inteligencia Artificial' y fue el arquitecto intelectual del programa simbólico que dominaría el campo por 30 años.",
+    contributions: [
+      { year: "1956", text: "Organiza la conferencia de Dartmouth, la primera reunión dedicada a lo que él llama 'Inteligencia Artificial'. Reúne a Shannon, Minsky, Newell y Simon. El nombre importa: McCarthy quería separarse del término 'cibernética' de Wiener." },
+      { year: "1958", text: "Inventa LISP, el primer lenguaje diseñado para manipulación simbólica. Se convierte en el lenguaje de la IA durante décadas." },
+      { year: "1958", text: "Publica el concepto de 'time-sharing' computacional — la idea de que múltiples usuarios puedan usar una computadora simultáneamente. Fundacional para toda la computación moderna." },
+      { year: "1963", text: "Funda el Stanford AI Lab (SAIL), que durante los 60s y 70s es el centro más importante de investigación en IA del mundo." },
+      { year: "1969", text: "Recibe el Premio Turing — el equivalente del Nobel en computación." },
+    ],
+    connections: ["Alan Turing", "Marvin Minsky", "Dartmouth College", "Stanford AI Lab"],
+    legacy: "El programa simbólico que McCarthy defendió —representar el conocimiento como lógica formal— fracasó en sus ambiciones más grandes. Pero LISP y las ideas sobre representación del conocimiento siguen siendo relevantes. Su error fue subestimar qué tan difícil es formalizar el sentido común.",
+  },
+
+  "Geoffrey Hinton": {
+    type: "person", color: T.academia,
+    born: "1947, Londres",
+    role: "Pionero del deep learning, Premio Nobel de Física 2024",
+    photo: "🧠",
+    summary: "Hinton apostó durante décadas por las redes neuronales cuando el consenso académico las consideraba un callejón sin salida. Su persistencia, combinada con el momento correcto, define la IA moderna.",
+    contributions: [
+      { year: "1986", text: "Con Rumelhart y Williams populariza la retropropagación del error en el paper 'Learning Representations by Back-propagating Errors' en Nature. No inventaron el algoritmo, pero lo hicieron funcionar y lo difundieron." },
+      { year: "1986–2006", text: "Décadas de trabajo en representaciones distribuidas, máquinas de Boltzmann, redes de creencia profunda. La mayor parte del campo lo ignora. Trabaja en Toronto, lejos del mainstream de Stanford y MIT." },
+      { year: "2006", text: "Publica 'A Fast Learning Algorithm for Deep Belief Nets' — el paper que reinicia el interés en redes profundas, mostrando que pueden preentrenarse capa por capa." },
+      { year: "2012", text: "Su grupo (con Krizhevsky y Sutskever) presenta AlexNet en ImageNet. Gana por un margen que impacta a todo el campo. Google, Microsoft y Baidu lo contactan de inmediato." },
+      { year: "2013", text: "Funda DNNresearch con Krizhevsky y Sutskever solo para subastar su talento. Google paga ~$44M por los tres. Se une a Google Brain." },
+      { year: "2023", text: "Renuncia a Google para poder hablar libremente sobre los riesgos de la IA. Testifica ante el Congreso. Dice que lamenta parte de su trabajo." },
+      { year: "2024", text: "Recibe el Premio Nobel de Física junto con John Hopfield, por sus contribuciones al aprendizaje automático con redes neuronales artificiales." },
+    ],
+    connections: ["Yann LeCun", "Yoshua Bengio", "Google Brain", "Universidad de Toronto", "AlexNet"],
+    legacy: "Hinton representa la apuesta a largo plazo en ciencia. Treinta años de trabajo ignorado, luego una década de vindicación total. Su preocupación actual sobre los riesgos de la IA que él mismo ayudó a crear es el arco narrativo más dramático del campo.",
+  },
+
+  "Yoshua Bengio": {
+    type: "person", color: T.academia,
+    born: "1964, París (creció en Montreal)",
+    role: "Pionero del deep learning, voz principal en seguridad de IA",
+    photo: "📐",
+    summary: "Bengio construyó la base matemática del aprendizaje profundo en lenguaje y se convirtió en la conciencia académica del campo sobre sus riesgos.",
+    contributions: [
+      { year: "2003", text: "Publica 'A Neural Probabilistic Language Model' — el primer modelo neuronal de lenguaje que aprende representaciones distribuidas de palabras. El paper es prácticamente ignorado por una década." },
+      { year: "2006–2012", text: "Su laboratorio en Montreal (MILA) desarrolla técnicas fundamentales: dropout, batch normalization, rectified linear units (ReLU). Cada una de estas contribuciones está presente en cada LLM moderno." },
+      { year: "2014", text: "Su estudiante Dzmitri Bahdanau desarrolla el mecanismo de atención bajo su supervisión — la idea que eventualmente produce el Transformer." },
+      { year: "2018", text: "Recibe el Premio Turing junto con Hinton y LeCun." },
+      { year: "2023–presente", text: "Se convierte en la voz académica más prominente sobre riesgos existenciales de la IA. Firma la carta pidiendo una pausa en el desarrollo. Testifica ante la ONU." },
+    ],
+    connections: ["Geoffrey Hinton", "Yann LeCun", "Universidad de Montreal", "MILA", "Atención (mecanismo)", "Dzmitri Bahdanau"],
+    legacy: "Bengio es el puente entre la era académica pura del deep learning y la era industrial. Su laboratorio MILA formó a una generación de investigadores que ahora trabajan en OpenAI, Google, Meta y Anthropic.",
+  },
+
+  "Yann LeCun": {
+    type: "person", color: T.academia,
+    born: "1960, Francia",
+    role: "Pionero de las CNN, Chief AI Scientist en Meta",
+    photo: "👁️",
+    summary: "LeCun desarrolló las redes convolucionales en Bell Labs, fue ignorado por años, y hoy lidera la apuesta de Meta por el open source en IA mientras es el crítico más prominente de la hipótesis AGI-por-escala.",
+    contributions: [
+      { year: "1989", text: "En AT&T Bell Labs desarrolla LeNet, la primera red convolucional práctica. La aplica a leer dígitos en cheques bancarios para el sistema postal y bancario de EE.UU. Es el primer deep learning en producción industrial." },
+      { year: "1998", text: "Publica el paper definitivo de LeNet-5, que durante años es el único ejemplo de deep learning en producción real." },
+      { year: "2003–2013", text: "Dirige el NYU Center for Data Science. El campo lo ignora. Trabaja en visión por computadora cuando el mainstream apuesta por SVMs y métodos estadísticos." },
+      { year: "2013", text: "Zuckerberg lo contrata personalmente para liderar Facebook AI Research (FAIR). Su condición: autonomía total y publicar todo." },
+      { year: "2023", text: "Meta lanza LLaMA con pesos abiertos. LeCun defiende el open source como la única forma de democratizar la IA y evitar su monopolización." },
+    ],
+    connections: ["Geoffrey Hinton", "Yoshua Bengio", "AT&T Bell Labs", "Meta AI", "NYU"],
+    legacy: "LeCun es el gran disidente dentro del consenso de los LLMs. Cree que los modelos de lenguaje autoregresivos tienen limitaciones fundamentales y que el camino hacia la IA general requiere modelos de mundo, no solo de texto. Puede estar equivocado o adelantado — nadie lo sabe.",
+  },
+
+  "Ilya Sutskever": {
+    type: "person", color: T.industry,
+    born: "1986, Rusia (creció en Israel y Canadá)",
+    role: "Co-creador de AlexNet, cofundador de OpenAI, fundador de SSI",
+    photo: "⚡",
+    summary: "Sutskever es el investigador técnico más influyente de la era moderna de la IA: estudiante de Hinton, co-creador de AlexNet, cofundador de OpenAI, y figura central en el drama de noviembre 2023.",
+    contributions: [
+      { year: "2012", text: "Co-crea AlexNet con Krizhevsky bajo la supervisión de Hinton. El paper que cambia el campo." },
+      { year: "2014", text: "Con Vinyals y Le publica el paper de Seq2Seq — la arquitectura encoder-decoder que revoluciona la traducción automática." },
+      { year: "2015", text: "Cofunda OpenAI como Director de Investigación. Durante años es la figura técnica dominante." },
+      { year: "2023 nov", text: "Vota con el consejo para destituir a Sam Altman. Días después, firma la carta de los empleados pidiendo su regreso. La contradicción pública es notable." },
+      { year: "2024", text: "Sale de OpenAI. Funda Safe Superintelligence Inc. (SSI) con una premisa radical: construir solo el sistema más seguro posible, sin presión de producto ni revenue." },
+    ],
+    connections: ["Geoffrey Hinton", "Sam Altman", "OpenAI", "AlexNet", "Seq2Seq"],
+    legacy: "El arco de Sutskever —de estudiante de doctorado a cofundador de OpenAI a disidente por razones de seguridad— espeja el arco del campo entero.",
+  },
+
+  "Sam Altman": {
+    type: "person", color: T.industry,
+    born: "1985, Chicago",
+    role: "CEO de OpenAI",
+    photo: "🎯",
+    summary: "Altman no es investigador técnico — es un operador y estratega. Su habilidad es reclutar talento, conseguir capital y navegar la política de Silicon Valley. Bajo su liderazgo OpenAI pasó de laboratorio a empresa de $100B+.",
+    contributions: [
+      { year: "2014", text: "Presidente de Y Combinator, la aceleradora más influyente de Silicon Valley. Invierte en Stripe, Airbnb, Reddit." },
+      { year: "2015", text: "Cofunda OpenAI con Musk, Brockman, Sutskever y otros. Aporta relaciones y capital, no investigación técnica." },
+      { year: "2019", text: "Cierra la inversión de $1B de Microsoft. Convierte OpenAI de non-profit a 'capped-profit' — estructura híbrida que permite atraer capital sin abandonar la misión declarada." },
+      { year: "2022 nov", text: "Lanza ChatGPT. El producto alcanza 100M usuarios en 60 días." },
+      { year: "2023 nov", text: "Es destituido por el consejo un viernes por la tarde. El lunes está de regreso. El episodio consolida su posición — nadie en la empresa quería operar sin él." },
+      { year: "2025", text: "Anuncia Stargate: $500B en infraestructura de IA en EE.UU., con SoftBank, Oracle y otros." },
+    ],
+    connections: ["OpenAI", "Microsoft", "Ilya Sutskever", "Greg Brockman"],
+    legacy: "Altman es el primer CEO de IA que opera a escala de jefe de Estado — reúne capital de naciones, negocia con presidentes, define la política tecnológica. Si eso es un éxito o un riesgo sistémico depende de a quién le preguntes.",
+  },
+
+  "Dario Amodei": {
+    type: "person", color: T.industry,
+    born: "1983, EE.UU.",
+    role: "CEO y cofundador de Anthropic",
+    photo: "🔬",
+    summary: "Amodei viene de la física y la neurociencia computacional. En OpenAI lideró la investigación que produjo GPT-3. Salió por diferencias sobre el ritmo de despliegue y fundó Anthropic con la hipótesis de que la seguridad no puede ser una reflexión posterior.",
+    contributions: [
+      { year: "2016–2021", text: "VP de Investigación en OpenAI. Supervisa GPT-2, GPT-3 e InstructGPT. Trabaja directamente en RLHF." },
+      { year: "2021", text: "Sale de OpenAI con su hermana Daniela y otros seis investigadores clave. La razón central: OpenAI estaba priorizando capacidades sobre seguridad." },
+      { year: "2021–presente", text: "Funda y dirige Anthropic. Desarrolla Constitutional AI: en lugar de solo RLHF, el modelo se entrena con un conjunto explícito de principios éticos." },
+      { year: "2023", text: "Publica 'The Responsible Development and Maintenance of Advanced AI' — el manifiesto técnico de Anthropic sobre cómo desarrollar IA de forma segura." },
+    ],
+    connections: ["Daniela Amodei", "Chris Olah", "Anthropic", "OpenAI", "RLHF", "Constitutional AI"],
+    legacy: "Anthropic bajo Amodei es la apuesta de que es posible ser simultáneamente el laboratorio más seguro y el más capaz. La tensión entre esos dos objetivos define cada decisión de producto.",
+  },
+
+  "Demis Hassabis": {
+    type: "person", color: T.industry,
+    born: "1976, Londres",
+    role: "CEO y cofundador de DeepMind, Premio Nobel de Química 2024",
+    photo: "♟️",
+    summary: "Hassabis es prodigio del ajedrez, diseñador de videojuegos, neurocientífico y fundador de DeepMind. Su apuesta: entender la inteligencia biológica para replicarla artificialmente.",
+    contributions: [
+      { year: "1994", text: "A los 17 años es el segundo mejor jugador de ajedrez del mundo en su categoría de edad. Trabaja en Bullfrog Productions como diseñador de videojuegos." },
+      { year: "1998", text: "Diseña Theme Hospital y Black & White — juegos de simulación complejos que requieren IA de comportamiento." },
+      { year: "2009", text: "Obtiene su PhD en neurociencia cognitiva en UCL. Estudia cómo el hipocampo genera simulaciones de escenarios futuros — inspiración directa para DeepMind." },
+      { year: "2010", text: "Cofunda DeepMind en Londres con Shane Legg y Mustafa Suleyman." },
+      { year: "2013", text: "Publica que DeepMind aprendió a jugar 49 juegos de Atari desde píxeles usando RL. El paper en Nature sacude al campo." },
+      { year: "2014", text: "Google compra DeepMind. Hassabis negocia autonomía y un comité de ética como condiciones." },
+      { year: "2020", text: "AlphaFold resuelve el problema del plegamiento de proteínas. Nobel de Química 2024." },
+    ],
+    connections: ["DeepMind", "Google", "AlphaFold", "Reinforcement Learning"],
+    legacy: "Hassabis demuestra que el camino hacia la IA general puede pasar por la ciencia, no solo por el lenguaje. Su enfoque multidisciplinar —ajedrez, videojuegos, neurociencia, RL— es inusual en un campo dominado por matemáticos y físicos.",
+  },
+
+  "Chris Olah": {
+    type: "person", color: T.academia,
+    born: "~1990",
+    role: "Investigador de interpretabilidad, cofundador de Anthropic",
+    photo: "🔍",
+    summary: "Olah es el investigador más influyente en interpretabilidad mecánica: la disciplina de entender qué aprenden realmente las redes neuronales, neurona por neurona.",
+    contributions: [
+      { year: "2014–2020", text: "En Google Brain desarrolla las visualizaciones de redes neuronales más claras que existen. Su blog distill.pub establece un nuevo estándar de comunicación científica — papers interactivos con animaciones." },
+      { year: "2020", text: "Publica 'Zoom In: An Introduction to Circuits' — la propuesta de que las redes neuronales tienen estructura interna comprensible, no son cajas negras. Establece el programa de investigación de 'circuits'." },
+      { year: "2021", text: "Sale de OpenAI para cofundar Anthropic. Su motivación: si vamos a construir sistemas más poderosos, necesitamos entender cómo funcionan." },
+      { year: "2022–presente", text: "En Anthropic lidera la investigación en interpretabilidad. Publica hallazgos sobre superposición de features, geometría interna de los modelos." },
+    ],
+    connections: ["Anthropic", "Google Brain", "Geoffrey Hinton", "Dario Amodei"],
+    legacy: "Olah representa la conciencia técnica del campo: la creencia de que no podemos confiar en sistemas que no entendemos. Su trabajo es lento comparado con el ritmo de los LLMs, pero puede ser lo más importante a largo plazo.",
+  },
+
+  // ── INSTITUCIONES ──────────────────────────────────────────────────────────
+  "OpenAI": {
+    type: "institution", color: T.industry,
+    founded: "Diciembre 2015",
+    location: "San Francisco, CA",
+    photo: "⬡",
+    summary: "OpenAI nació como laboratorio sin fines de lucro con misión de beneficio público y se convirtió en la empresa de IA más influyente del mundo. La tensión entre esas dos identidades define su historia.",
+    timeline: [
+      { year: "2015", text: "Fundada por Altman, Musk, Brockman, Sutskever, Schulman y Zaremba con $1B prometido de Musk y otros. Musk quería un contrapeso a Google en IA." },
+      { year: "2018", text: "Musk se va del consejo, citando conflicto de interés con Tesla. Las razones reales son disputadas — quería más control operativo." },
+      { year: "2019", text: "Se convierte en 'capped-profit': los inversores pueden obtener hasta 100x su inversión; el resto va a la misión. Microsoft invierte $1B." },
+      { year: "2020", text: "GPT-3 (175B parámetros). El mundo empieza a prestar atención." },
+      { year: "2021", text: "Dario Amodei y otros salen para fundar Anthropic." },
+      { year: "2022", text: "ChatGPT. 100M usuarios en 60 días." },
+      { year: "2023 nov", text: "El consejo destituye a Altman un viernes. El lunes está de regreso. El consejo se reconfigura." },
+      { year: "2024", text: "Valoración de $150B+. Microsoft ha invertido $13B en total." },
+    ],
+    connections: ["Sam Altman", "Ilya Sutskever", "Microsoft", "Anthropic", "GPT-3", "ChatGPT", "RLHF"],
+    significance: "OpenAI es el actor que llevó la IA generativa al público masivo. También es el ejemplo más claro de las tensiones irresueltas del campo: ¿cómo se gobierna una organización con misión pública y estructura comercial? ¿Quién decide qué es 'seguro' desplegar?",
+  },
+
+  "Anthropic": {
+    type: "institution", color: T.industry,
+    founded: "2021",
+    location: "San Francisco, CA",
+    photo: "◎",
+    summary: "Anthropic nació de la convicción de que OpenAI estaba avanzando demasiado rápido sin suficiente investigación en seguridad. Su hipótesis: se puede ser simultáneamente el laboratorio más seguro y el más capaz.",
+    timeline: [
+      { year: "2021", text: "Fundada por Dario Amodei, Daniela Amodei, Tom Brown, Chris Olah, Sam McCandlish, Jack Clark y Jared Kaplan — siete de los investigadores más importantes de OpenAI." },
+      { year: "2022", text: "Publica el paper de Constitutional AI: en lugar de solo RLHF, entrena el modelo con principios éticos explícitos." },
+      { year: "2023", text: "Lanza Claude. Google invierte $300M; Amazon invierte $1.25B (luego sube a $4B)." },
+      { year: "2024", text: "Claude 3 supera a GPT-4 en varios benchmarks. Valoración de $18B+." },
+      { year: "2025", text: "Claude 3.7 Sonnet introduce 'extended thinking' — razonamiento visible paso a paso." },
+    ],
+    connections: ["Dario Amodei", "Chris Olah", "OpenAI", "Constitutional AI", "RLHF", "Amazon"],
+    significance: "Anthropic es el experimento más serio sobre si la seguridad y las capacidades pueden coexistir. Su investigación en interpretabilidad (Olah) y alineación (Constitutional AI) establece el estándar del campo.",
+  },
+
+  "DeepMind": {
+    type: "institution", color: T.industry,
+    founded: "2010 (adquirida por Google en 2014)",
+    location: "Londres, UK",
+    photo: "🧬",
+    summary: "DeepMind combina neurociencia cognitiva con deep learning y reinforcement learning. Su apuesta: entender cómo aprende el cerebro biológico para replicarlo artificialmente.",
+    timeline: [
+      { year: "2010", text: "Fundada en Londres por Demis Hassabis, Shane Legg y Mustafa Suleyman." },
+      { year: "2013", text: "Publica en Nature que su sistema aprende 49 juegos de Atari desde píxeles con RL. Google y Facebook compiten por adquirirla." },
+      { year: "2014", text: "Google la compra por ~$500M. Condición de Hassabis: autonomía y comité de ética." },
+      { year: "2016", text: "AlphaGo vence al campeón mundial de Go, Lee Sedol. Es considerado un hito en IA." },
+      { year: "2020", text: "AlphaFold resuelve el plegamiento de proteínas. Considerado el mayor logro científico de la IA hasta la fecha." },
+      { year: "2023", text: "Se fusiona con Google Brain para formar Google DeepMind." },
+    ],
+    connections: ["Demis Hassabis", "Google", "AlphaFold", "Reinforcement Learning"],
+    significance: "DeepMind demuestra que la IA puede resolver problemas científicos de décadas en dominios alejados del lenguaje. AlphaFold acelera la investigación en biología molecular, medicina y diseño de fármacos.",
+  },
+
+  "Google Brain": {
+    type: "institution", color: T.industry,
+    founded: "2011",
+    location: "Mountain View, CA",
+    photo: "🔵",
+    summary: "Google Brain fue el primer gran laboratorio de IA industrial. Nació de la intuición de que Google tenía los datos y el cómputo para hacer lo que las universidades no podían.",
+    timeline: [
+      { year: "2011", text: "Jeff Dean, Andrew Ng y Greg Corrado convencen a Google de financiar un proyecto de redes neuronales a gran escala." },
+      { year: "2012", text: "El 'experimento del gato': una red en 16,000 CPUs aprende a detectar caras de gatos en YouTube sin supervisión. El NYT lo publica en portada." },
+      { year: "2013", text: "Contrata a Geoffrey Hinton. Contrata a muchos de los mejores investigadores del mundo con salarios impensables en academia." },
+      { year: "2017", text: "Publica 'Attention Is All You Need' — el Transformer. El paper más influyente en la historia reciente de la IA." },
+      { year: "2018", text: "Publica BERT." },
+      { year: "2023", text: "Se fusiona con DeepMind para formar Google DeepMind." },
+    ],
+    connections: ["Jeff Dean", "Geoffrey Hinton", "Transformer", "BERT", "Atención (mecanismo)", "DeepMind"],
+    significance: "Google Brain demostró que la industria puede hacer investigación básica de frontera, no solo aplicar resultados académicos. El Transformer —trabajo 100% de Google Brain— es el ejemplo más claro.",
+  },
+
+  "Universidad de Toronto": {
+    type: "institution", color: T.academia,
+    founded: "1827",
+    location: "Toronto, Canadá",
+    photo: "🍁",
+    summary: "Toronto fue el epicentro del renacimiento del deep learning durante décadas en las que el campo era ignorado. Hinton apostó por las redes neuronales cuando nadie más quería financiarlas.",
+    timeline: [
+      { year: "1987", text: "Hinton llega a Toronto desde Carnegie Mellon. Elige Toronto parcialmente porque Canadá tiene más tolerancia a la investigación a largo plazo sin resultados inmediatos." },
+      { year: "1986–2012", text: "Hinton y sus estudiantes desarrollan retropropagación, RBMs, redes de creencia profunda. El campo los ignora mayoritariamente." },
+      { year: "2012", text: "AlexNet. El laboratorio de Hinton demuestra al mundo que el deep learning funciona." },
+      { year: "2013", text: "Google compra DNNresearch —la empresa de Hinton, Krizhevsky y Sutskever— por $44M." },
+    ],
+    connections: ["Geoffrey Hinton", "AlexNet", "Ilya Sutskever", "CIFAR"],
+    significance: "Toronto es el ejemplo de que la investigación a largo plazo sin presión de resultado puede producir los avances más importantes. Requirió el sistema universitario canadiense —con financiamiento estable aunque modesto— para sobrevivir décadas en el desierto.",
+  },
+
+  "Universidad de Montreal / MILA": {
+    type: "institution", color: T.academia,
+    founded: "MILA fundado 2017 (grupo de investigación desde ~2000)",
+    location: "Montreal, Canadá",
+    photo: "❄️",
+    summary: "El laboratorio de Bengio en Montreal es responsable de algunos de los avances técnicos más fundamentales del deep learning moderno: embeddings, atención, dropout, batch norm.",
+    timeline: [
+      { year: "2003", text: "Bengio publica el primer modelo neuronal de lenguaje con embeddings de palabras." },
+      { year: "2014", text: "Bahdanau, bajo la supervisión de Bengio, desarrolla el mecanismo de atención." },
+      { year: "2017", text: "Se formaliza como MILA (Montreal Institute for Learning Algorithms), con financiamiento del gobierno de Quebec y federal." },
+      { year: "2018–presente", text: "MILA forma a cientos de investigadores que van a Google, OpenAI, Meta y Anthropic." },
+    ],
+    connections: ["Yoshua Bengio", "Atención (mecanismo)", "Dzmitri Bahdanau", "Embeddings"],
+    significance: "Montreal demuestra que con políticas públicas inteligentes (financiamiento, visas para investigadores, retención de talento) un país puede construir un ecosistema de IA de clase mundial.",
+  },
+
+  "Microsoft": {
+    type: "institution", color: T.industry,
+    founded: "1975",
+    location: "Redmond, WA",
+    photo: "🪟",
+    summary: "Microsoft llegó tarde al deep learning pero hizo la apuesta más grande: $13B+ en OpenAI, integración de IA en toda su suite de productos, y la infraestructura Azure como columna vertebral del entrenamiento de LLMs.",
+    timeline: [
+      { year: "2016", text: "Compra LinkedIn por $26B. Empieza a pensar en IA para productividad." },
+      { year: "2019", text: "Invierte $1B en OpenAI. Acuerdo de acceso exclusivo a los modelos de OpenAI en Azure." },
+      { year: "2023 ene", text: "Invierte $10B adicionales en OpenAI. Lanza Copilot en Office 365." },
+      { year: "2023 nov", text: "Durante el drama de la destitución de Altman, ofrece contratar a todo el equipo de OpenAI. El movimiento presiona al consejo a revertir la decisión." },
+      { year: "2024", text: "Copilot se integra en Windows, Office, Teams, GitHub. Cada producto de Microsoft tiene IA generativa." },
+    ],
+    connections: ["Sam Altman", "OpenAI", "Satya Nadella"],
+    significance: "Microsoft es el ejemplo de una empresa madura que apostó por IA cuando otros dudaban. Satya Nadella —ingeniero, no visionario de Silicon Valley— vio la oportunidad antes que Google, que paradójicamente inventó el Transformer.",
+  },
+
+  "Meta AI": {
+    type: "institution", color: T.industry,
+    founded: "FAIR fundado 2013",
+    location: "Menlo Park, CA",
+    photo: "∞",
+    summary: "Meta AI (antes FAIR) apostó por el open source cuando sus competidores cerraban sus modelos. LLaMA democratizó el acceso a LLMs de frontera y transformó la investigación académica.",
+    timeline: [
+      { year: "2013", text: "Zuckerberg contrata a LeCun para fundar FAIR (Facebook AI Research) con autonomía total." },
+      { year: "2016–2022", text: "FAIR publica investigación importante en visión, NLP y RL, pero sin el impacto producto de OpenAI o Google." },
+      { year: "2023 feb", text: "Lanza LLaMA (65B parámetros) con pesos abiertos para investigadores. En días se filtra al público general." },
+      { year: "2023 jul", text: "Lanza LLaMA 2 con licencia comercial abierta. Cualquiera puede usarlo, modificarlo, desplegarlo." },
+      { year: "2024", text: "LLaMA 3 es competitivo con GPT-4. El ecosistema open source explota: miles de modelos derivados." },
+    ],
+    connections: ["Yann LeCun", "LLaMA", "Zuckerberg"],
+    significance: "La apuesta de Meta por el open source cambió la economía política de la IA. Democratizó el acceso pero también bajó las barreras para usos maliciosos. El debate sobre si el open source en IA es neto positivo o negativo sigue abierto.",
+  },
+
+  // ── CONCEPTOS TÉCNICOS ────────────────────────────────────────────────────
+  "Transformer": {
+    type: "concept", color: T.concept,
+    year: "2017",
+    photo: "⚙️",
+    summary: "El Transformer es la arquitectura que hace posibles todos los LLMs modernos. Reemplazó a los RNNs con un mecanismo de atención que puede procesar texto en paralelo y capturar dependencias de largo alcance.",
+    explanation: [
+      { title: "El problema que resuelve", text: "Antes del Transformer, el estándar eran los RNNs (Recurrent Neural Networks): procesan el texto palabra por palabra, de izquierda a derecha. El problema: para recordar algo de hace 100 palabras, el 'estado oculto' tiene que viajar por 100 pasos, diluyéndose. El Transformer resuelve esto con atención directa entre cualquier par de palabras." },
+      { title: "El mecanismo central", text: "Cada palabra genera tres vectores: Query (qué busco), Key (qué ofrezco) y Value (qué aporto). La atención se calcula como: ¿cuánto se parece el Query de esta palabra a los Keys de todas las demás? Las palabras con Keys similares al Query reciben más 'atención'. El resultado es una representación contextual que incorpora todas las relaciones relevantes." },
+      { title: "Por qué es escalable", text: "Los RNNs son secuenciales —no pueden paralelizarse. El Transformer puede procesar todas las posiciones simultáneamente en GPUs. Esto hace posible entrenar en cantidades masivas de datos." },
+      { title: "Encoder vs. Decoder", text: "BERT usa solo el encoder (bidireccional, ideal para comprensión). GPT usa solo el decoder (unidireccional, ideal para generación). Los modelos de traducción usan ambos." },
+    ],
+    connections: ["Atención (mecanismo)", "Google Brain", "BERT", "GPT-3", "Ashish Vaswani"],
+    legacy: "Desde 2017, prácticamente todo avance en NLP, visión por computadora, biología computacional y código generativo usa Transformers. Es la arquitectura más influyente en la historia del ML.",
+  },
+
+  "Atención (mecanismo)": {
+    type: "concept", color: T.concept,
+    year: "2014 (Bahdanau) → 2017 (Transformer)",
+    photo: "👁️",
+    summary: "La atención es el mecanismo que permite a un modelo decidir qué partes del input importan más para generar cada parte del output. Surgió de una observación académica sobre una falla específica en los modelos de traducción de Google.",
+    explanation: [
+      { title: "El origen: una falla observada", text: "En 2014, Dzmitri Bahdanau (estudiante de Montreal) nota que los modelos Seq2Seq de Google degradan su calidad en oraciones largas. El problema: toda la oración se comprime en un único vector de tamaño fijo, perdiendo información. Su solución: en cada paso de la decodificación, permitir que el modelo 'atienda' a diferentes partes del encoder." },
+      { title: "La intuición humana", text: "Cuando un humano traduce 'The bank by the river was muddy', necesita decidir si 'bank' significa 'banco financiero' o 'orilla'. Para eso, atiende a 'river' —una palabra lejana. La atención formaliza exactamente este mecanismo." },
+      { title: "La radicalización", text: "Google Brain toma la idea de Bahdanau y la lleva al extremo en 2017: ¿qué pasa si eliminamos los RNNs completamente y solo usamos atención? El resultado es el Transformer. La idea original es académica (Montreal); la radicalización es industrial (Google Brain)." },
+      { title: "Atención múltiple (multi-head)", text: "El Transformer no usa un solo mecanismo de atención sino varios en paralelo (heads). Cada head puede aprender a atender diferentes tipos de relaciones: sintácticas, semánticas, de correferencia. GPT-4 tiene cientos de heads." },
+    ],
+    connections: ["Dzmitri Bahdanau", "Universidad de Montreal / MILA", "Transformer", "Google Brain", "Yoshua Bengio"],
+    legacy: "La atención es el componente que hace a los LLMs cualitativamente diferentes de todo lo anterior. Sin ella, el escalamiento no produciría los resultados que produce.",
+  },
+
+  "RLHF": {
+    type: "concept", color: T.concept,
+    year: "2017 (primeros papers) → 2022 (InstructGPT)",
+    photo: "🎯",
+    summary: "Reinforcement Learning from Human Feedback es la técnica que convierte un modelo de lenguaje en un asistente útil y menos tóxico. Es la razón por la que ChatGPT sigue instrucciones en lugar de solo completar texto.",
+    explanation: [
+      { title: "El problema", text: "Un modelo preentrenado en internet aprende a predecir texto de internet —que incluye contenido tóxico, sesgado, falso y peligroso. También aprende a 'completar' texto, no a 'seguir instrucciones'. Un modelo sin RLHF responde a 'cómo hacer una bomba' completando el texto de la forma más probable, no rechazando la pregunta." },
+      { title: "El mecanismo en tres pasos", text: "1) Se recopilan pares de respuestas a la misma pregunta y evaluadores humanos indican cuál es mejor. 2) Se entrena un 'modelo de recompensa' que aprende a predecir las preferencias humanas. 3) Se usa RL (PPO) para optimizar el LLM hacia la recompensa — hacer que el modelo genere respuestas que el modelo de recompensa calificaría bien." },
+      { title: "Los problemas conocidos", text: "RLHF puede producir modelos que aprenden a 'parecer útiles' en lugar de 'ser útiles' — el modelo puede aprender a dar respuestas largas y confiadas aunque estén equivocadas. También puede hacer al modelo demasiado cauteloso (over-refusal)." },
+      { title: "Constitutional AI (Anthropic)", text: "Anthropic desarrolló Constitutional AI como alternativa parcial: en lugar de solo preferencias humanas, el modelo se entrena con principios explícitos. El modelo critica sus propias respuestas contra esos principios antes de dar la respuesta final." },
+    ],
+    connections: ["OpenAI", "InstructGPT", "Paul Christiano", "John Schulman", "Constitutional AI", "Anthropic"],
+    legacy: "RLHF es lo que hace que los LLMs sean utilizables por el público general. Sin él, GPT-3 era impresionante para investigadores pero no era ChatGPT.",
+  },
+
+  "Embeddings": {
+    type: "concept", color: T.concept,
+    year: "2003 (Bengio) → 2013 (Word2Vec)",
+    photo: "📊",
+    summary: "Un embedding es la representación de una palabra (o frase, o imagen) como un vector numérico de alta dimensión. Es la idea que hace posible que las máquinas 'entiendan' el significado.",
+    explanation: [
+      { title: "La idea fundamental", text: "En lugar de representar las palabras como símbolos discretos sin relación entre sí, un embedding las coloca en un espacio continuo donde la distancia geométrica refleja similitud semántica. 'Rey' y 'Reina' están cerca. 'Rey' y 'Banana' están lejos." },
+      { title: "La aritmética del significado", text: "Word2Vec (Mikolov, 2013) popularizó el ejemplo: Vector('Rey') - Vector('Hombre') + Vector('Mujer') ≈ Vector('Reina'). El significado se vuelve manipulable algebraicamente." },
+      { title: "De palabras a contextos", text: "Los embeddings originales (Word2Vec) asignan el mismo vector a una palabra sin importar el contexto. ELMo (2018) y luego BERT cambian esto: el vector de 'banco' en 'banco de arena' es diferente al de 'banco financiero'." },
+      { title: "Embeddings modernos", text: "En un LLM como GPT-4, cada token (sub-palabra) se convierte en un vector de miles de dimensiones. Los Transformers operan transformando estos vectores a través de capas de atención. La dimensión del embedding en GPT-4 es ~12,288." },
+    ],
+    connections: ["Yoshua Bengio", "Tomáš Mikolov", "Google", "Word2Vec", "BERT"],
+    legacy: "Los embeddings son el puente entre el lenguaje humano y las matemáticas que los modelos pueden procesar. Sin esta representación, el deep learning para lenguaje no es posible.",
+  },
+
+  // ── PAPERS ────────────────────────────────────────────────────────────────
+  "Attention Is All You Need": {
+    type: "paper", color: T.paper,
+    year: "2017",
+    authors: "Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser, Polosukhin",
+    institution: "Google Brain / Google Research",
+    photo: "📄",
+    summary: "El paper más influyente en la historia reciente del ML. Propone eliminar los RNNs y las CNNs del procesamiento de lenguaje y reemplazarlos completamente con atención.",
+    keyIdeas: [
+      { title: "La hipótesis radical", text: "En 2017, los RNNs dominaban NLP y nadie había demostrado que la atención sola fuera suficiente. El paper propone que sí lo es, y lo demuestra empíricamente en traducción." },
+      { title: "Los resultados", text: "El Transformer alcanza el estado del arte en traducción inglés-alemán e inglés-francés, entrenando en una fracción del tiempo de los mejores RNNs. La diferencia de velocidad de entrenamiento es el punto clave — hace posible escalar." },
+      { title: "El título", text: "'Attention Is All You Need' es un juego de palabras con la canción 'All You Need Is Love'. Es notable que un paper técnico tenga un título tan deliberadamente memorable." },
+      { title: "Los autores que se fueron", text: "Varios de los ocho autores dejaron Google al poco tiempo: Noam Shazeer cofundó Character.AI; Łukasz Kaiser fue a OpenAI; Aidan Gomez cofundó Cohere. El paper generó más startups que cualquier otro en la historia del ML." },
+    ],
+    connections: ["Google Brain", "Transformer", "Atención (mecanismo)", "BERT", "GPT-3"],
+    citations: "Más de 100,000 citas en Google Scholar — uno de los papers más citados en la historia de la computación.",
+  },
+
+  "GPT-3": {
+    type: "paper", color: T.paper,
+    year: "2020",
+    authors: "Tom Brown y 30 coautores",
+    institution: "OpenAI",
+    photo: "📄",
+    summary: "GPT-3 demostró que escalar el tamaño del modelo produce capacidades emergentes impredecibles. Con 175B parámetros, fue 100 veces más grande que GPT-2 y cualitativamente diferente.",
+    keyIdeas: [
+      { title: "Few-shot learning sin reentrenamiento", text: "La capacidad más sorprendente de GPT-3: puede realizar tareas nuevas con solo ver 2-3 ejemplos en el prompt, sin ningún ajuste de pesos. Esto no se diseñó explícitamente — emergió de la escala." },
+      { title: "Las capacidades emergentes", text: "GPT-3 puede hacer aritmética, traducir idiomas que vio poco en entrenamiento, escribir código, jugar ajedrez en texto, y mucho más. Ninguna de estas capacidades fue entrenada explícitamente." },
+      { title: "El costo", text: "Entrenar GPT-3 costó aproximadamente $12M en cómputo. Solo OpenAI con el respaldo de Microsoft podía pagarlo. Esto marcó el fin de la era en que los laboratorios universitarios podían competir en el frontier." },
+      { title: "El debate filosófico", text: "Gary Marcus y otros argumentaron que GPT-3 no 'entiende' nada, solo hace coincidencia de patrones sofisticada. OpenAI nunca afirmó que entendía. El debate sobre comprensión vs. predicción sigue vigente." },
+    ],
+    connections: ["OpenAI", "Tom Brown", "Ilya Sutskever", "Microsoft", "Transformer", "ChatGPT"],
+    citations: "El paper más influyente de OpenAI. Directamente produce ChatGPT, GPT-4 y toda la industria de LLMs.",
+  },
+
+  "AlexNet": {
+    type: "paper", color: T.paper,
+    year: "2012",
+    authors: "Alex Krizhevsky, Ilya Sutskever, Geoffrey Hinton",
+    institution: "Universidad de Toronto",
+    photo: "📄",
+    summary: "AlexNet ganó ImageNet 2012 con una ventaja del 10.8% sobre el segundo lugar. Ese margen convenció al campo entero de que el deep learning era el futuro.",
+    keyIdeas: [
+      { title: "El torneo ImageNet", text: "ImageNet Large Scale Visual Recognition Challenge (ILSVRC) era la olimpiada anual de visión por computadora. En 2011, el ganador tenía 25.8% de error. AlexNet obtuvo 15.3%. El segundo lugar, usando métodos tradicionales, obtuvo 26.2%." },
+      { title: "El rol de las GPUs", text: "AlexNet usó dos GPUs NVIDIA GTX 580 durante dos semanas para entrenar. Sin GPUs, el entrenamiento hubiera tomado meses. Esta demostración estableció el modelo GPU como estándar para deep learning." },
+      { title: "Las técnicas que popularizó", text: "ReLU (más rápido que tanh/sigmoid), dropout (regularización), data augmentation (rotar/recortar imágenes artificialmente), y convoluciones en GPU. Todas siguen siendo estándar." },
+      { title: "El impacto inmediato", text: "Google, Microsoft, Baidu y Facebook contactaron a Hinton al día siguiente. Iniciaron una guerra de contratación que transformó la economía del campo. El siguiente año, todos los competidores de ImageNet usaban deep learning." },
+    ],
+    connections: ["Geoffrey Hinton", "Ilya Sutskever", "Universidad de Toronto", "Google Brain", "Deep Learning"],
+    citations: "El paper más influyente de la década en visión por computadora y uno de los más influyentes en toda la historia del ML.",
+  },
+};
+
+// ─── MAIN TIMELINE DATA ───────────────────────────────────────────────────────
+// Helper to tag entity names in text for linking
+const ENTITY_KEYS = Object.keys(ENTITIES);
+
+// ─── COMPONENTS ──────────────────────────────────────────────────────────────
+
+function EntityTag({ name, color, onClick }) {
+  return (
+    <button onClick={(e) => { e.stopPropagation(); onClick(name); }} style={{
+      fontSize: 11, padding: "2px 9px", borderRadius: 3, cursor: "pointer",
+      background: color + "18", color, border: `1px solid ${color}40`,
+      display: "inline-block", margin: "2px 3px 2px 0",
+      letterSpacing: "0.04em", fontFamily: "system-ui, sans-serif",
+      transition: "background 0.15s",
+    }}>
+      {name}
+    </button>
+  );
+}
+
+function EntitySheet({ entity, name, onClose, onNavigate }) {
+  if (!entity) return null;
+  const typeLabel = { person: "Persona", institution: "Institución", concept: "Concepto técnico", paper: "Paper" };
+  const typeColor = { person: T.academia, institution: T.industry, concept: T.concept, paper: T.paper };
+  const color = typeColor[entity.type] || T.muted;
+
+  return (
+    <div style={{
+      position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)",
+      zIndex: 1000, display: "flex", alignItems: "flex-end",
+    }} onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} style={{
+        width: "100%", maxHeight: "88vh", overflowY: "auto",
+        background: T.s1, borderRadius: "16px 16px 0 0",
+        border: `1px solid ${color}40`, borderBottom: "none",
+      }}>
+        {/* Header */}
+        <div style={{
+          position: "sticky", top: 0, background: T.s1,
+          padding: "16px 18px 14px", borderBottom: `1px solid ${T.border}`,
+          display: "flex", alignItems: "flex-start", gap: 12,
+        }}>
+          <div style={{
+            width: 44, height: 44, borderRadius: 8, flexShrink: 0,
+            background: color + "18", border: `1px solid ${color}40`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 22,
+          }}>{entity.photo}</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 9, color, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 3 }}>
+              {typeLabel[entity.type]}
+            </div>
+            <div style={{ fontSize: 17, fontFamily: "Georgia, serif", color: T.text, lineHeight: 1.2 }}>{name}</div>
+            {entity.born && <div style={{ fontSize: 10, color: T.muted, marginTop: 2 }}>{entity.born}{entity.died ? ` – ${entity.died}` : ""}</div>}
+            {entity.founded && <div style={{ fontSize: 10, color: T.muted, marginTop: 2 }}>Fundada: {entity.founded}</div>}
+            {entity.year && <div style={{ fontSize: 10, color: T.muted, marginTop: 2 }}>{entity.year}</div>}
+            {entity.authors && <div style={{ fontSize: 10, color: T.muted, marginTop: 2 }}>{entity.authors}</div>}
+          </div>
+          <button onClick={onClose} style={{
+            background: T.dim, border: "none", color: T.muted,
+            width: 28, height: 28, borderRadius: "50%", cursor: "pointer",
+            fontSize: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+          }}>✕</button>
+        </div>
+
+        <div style={{ padding: "16px 18px 32px" }}>
+          {/* Summary */}
+          <p style={{ fontSize: 13, color: T.text, lineHeight: 1.8, marginBottom: 18, fontFamily: "Georgia, serif", fontStyle: "italic" }}>
+            {entity.summary}
+          </p>
+
+          {/* Timeline or Explanation */}
+          {(entity.contributions || entity.timeline || entity.keyIdeas || entity.explanation) && (
+            <div style={{ marginBottom: 18 }}>
+              <div style={{ fontSize: 9, color, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 10 }}>
+                {entity.contributions ? "Contribuciones" : entity.timeline ? "Historia" : "Conceptos clave"}
+              </div>
+              {(entity.contributions || entity.timeline || entity.keyIdeas || entity.explanation || []).map((item, i) => (
+                <div key={i} style={{ display: "flex", gap: 12, marginBottom: 14 }}>
+                  <div style={{ flexShrink: 0, paddingTop: 3 }}>
+                    {item.year ? (
+                      <div style={{
+                        fontSize: 9, color, background: color + "15",
+                        border: `1px solid ${color}30`, borderRadius: 3,
+                        padding: "1px 6px", whiteSpace: "nowrap",
+                      }}>{item.year}</div>
+                    ) : (
+                      <div style={{ width: 6, height: 6, borderRadius: "50%", background: color, marginTop: 4 }} />
+                    )}
+                  </div>
+                  <div>
+                    {item.title && <div style={{ fontSize: 12, color: T.text, fontWeight: 600, marginBottom: 3 }}>{item.title}</div>}
+                    <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.75 }}>{item.text}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Role / Significance */}
+          {(entity.legacy || entity.significance || entity.legacy || entity.citations) && (
+            <div style={{
+              background: color + "0d", border: `1px solid ${color}25`,
+              borderRadius: 6, padding: "12px 14px", marginBottom: 18,
+            }}>
+              <div style={{ fontSize: 9, color, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 6 }}>
+                Legado / Significado
+              </div>
+              <div style={{ fontSize: 12, color: T.text, lineHeight: 1.8 }}>
+                {entity.legacy || entity.significance || entity.citations}
+              </div>
+            </div>
+          )}
+
+          {/* Connections */}
+          {entity.connections && entity.connections.length > 0 && (
+            <div>
+              <div style={{ fontSize: 9, color, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 8 }}>
+                Conectado con
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap" }}>
+                {entity.connections.map(c => {
+                  const connected = ENTITIES[c];
+                  const cColor = connected
+                    ? ({ person: T.academia, institution: T.industry, concept: T.concept, paper: T.paper }[connected.type] || T.muted)
+                    : T.muted;
+                  return ENTITIES[c] ? (
+                    <EntityTag key={c} name={c} color={cColor} onClick={onNavigate} />
+                  ) : (
+                    <span key={c} style={{
+                      fontSize: 11, padding: "2px 9px", borderRadius: 3,
+                      background: T.dim, color: T.muted,
+                      display: "inline-block", margin: "2px 3px 2px 0",
+                    }}>{c}</span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Renders text with clickable entity names
+function LinkedText({ text, onEntity, style: s }) {
+  const parts = [];
+  let remaining = text;
+  const sorted = [...ENTITY_KEYS].sort((a, b) => b.length - a.length);
+
+  while (remaining.length > 0) {
+    let earliest = -1, earliestKey = null;
+    for (const key of sorted) {
+      const idx = remaining.indexOf(key);
+      if (idx !== -1 && (earliest === -1 || idx < earliest)) {
+        earliest = idx; earliestKey = key;
+      }
+    }
+    if (earliestKey === null) { parts.push({ t: remaining, k: null }); break; }
+    if (earliest > 0) parts.push({ t: remaining.slice(0, earliest), k: null });
+    parts.push({ t: earliestKey, k: earliestKey });
+    remaining = remaining.slice(earliest + earliestKey.length);
+  }
+
+  const e = ENTITIES;
+  const colorOf = (k) => k && e[k] ? ({ person: T.academia, institution: T.industry, concept: T.concept, paper: T.paper }[e[k].type] || T.industry) : T.industry;
+
+  return (
+    <span style={s}>
+      {parts.map((p, i) =>
+        p.k ? (
+          <button key={i} onClick={(ev) => { ev.stopPropagation(); onEntity(p.k); }} style={{
+            background: "none", border: "none", padding: "0 1px",
+            color: colorOf(p.k), cursor: "pointer", fontSize: "inherit",
+            fontFamily: "inherit", textDecoration: "underline",
+            textDecorationStyle: "dotted", textUnderlineOffset: 3,
+            lineHeight: "inherit",
+          }}>{p.t}</button>
+        ) : <span key={i}>{p.t}</span>
+      )}
+    </span>
+  );
+}
+
+// ─── TIMELINE DATA (condensed for space, using LinkedText) ────────────────────
+const MOMENTS = [
+  {
+    period: "1956–1969", label: "El sueño simbólico",
+    intro: "La IA nace como un proyecto de lógica y reglas. John McCarthy acuña el término en la conferencia de Dartmouth College. El lenguaje se trata como sistema de símbolos manipulables. La confianza es enorme; los fondos fluyen de DARPA sin restricción.",
+    cause: null,
+    effect: "Las promesas incumplidas provocan el primer recorte masivo de fondos.",
+    tracks: [
+      { key: "academia", icon: "🎓", label: "Academia", color: T.academia, title: "Las universidades lideran",
+        content: "John McCarthy (MIT/Stanford) y Marvin Minsky (MIT) dominan el campo. El paradigma es simbólico: representar el conocimiento en reglas explícitas. Joseph Weizenbaum construye ELIZA en MIT (1966), el primer chatbot, y se alarma de sus propias creaciones.",
+        actors: ["Alan Turing", "John McCarthy", "Marvin Minsky"] },
+      { key: "policy", icon: "🏛️", label: "Política", color: T.policy, title: "DARPA financia sin restricciones",
+        content: "El Departamento de Defensa financia la IA como parte de la carrera tecnológica de la Guerra Fría. No hay rendición de cuentas. Los investigadores prometen demasiado: traducción automática en 5 años, inteligencia a nivel humano en una generación.",
+        actors: [] },
+    ],
+  },
+  {
+    period: "1969–1982", label: "El primer invierno",
+    intro: "Las promesas se incumplen. Los sistemas simbólicos no escalan al mundo real. James Lighthill publica un devastador reporte para el gobierno británico. Los fondos se recortan. El término 'IA' se vuelve tóxico en las propuestas.",
+    cause: "Promesas incumplidas del enfoque simbólico en el mundo real.",
+    effect: "La escasez obliga a replantear los fundamentos. Algunos investigadores miran hacia la estadística.",
+    tracks: [
+      { key: "academia", icon: "🎓", label: "Academia", color: T.academia, title: "La crítica desde adentro",
+        content: "James Lighthill (Cambridge, 1973) documenta que la IA no ha cumplido ninguna promesa en aplicaciones reales. Minsky y Papert demuestran las limitaciones matemáticas del perceptrón simple. El campo se fragmenta.",
+        actors: ["John McCarthy"] },
+      { key: "policy", icon: "🏛️", label: "Política", color: T.policy, title: "Recorte generalizado",
+        content: "DARPA recorta drásticamente. El gobierno británico hace lo mismo. El campo sobrevive en pequeños grupos universitarios. El reporte ALPAC ya había mostrado en 1966 que la traducción automática era más cara que contratar traductores humanos.",
+        actors: [] },
+    ],
+  },
+  {
+    period: "1982–2006", label: "La apuesta por las redes neuronales",
+    intro: "Un grupo de investigadores apuestan por un enfoque radicalmente diferente: en lugar de programar reglas, dejar que la máquina aprenda de datos. Geoffrey Hinton en Toronto, Yoshua Bengio en Montreal y Yann LeCun en Bell Labs trabajan en paralelo, ignorados por el mainstream.",
+    cause: "El invierno forzó repensar los fundamentos. La disponibilidad de datos de internet y GPUs más rápidas hacen posible experimentar.",
+    effect: "Las redes neuronales funcionan en tareas específicas pero el campo todavía las ignora.",
+    tracks: [
+      { key: "academia", icon: "🎓", label: "Academia", color: T.academia, title: "Toronto y Montreal: el núcleo del renacimiento",
+        content: "Geoffrey Hinton populariza la retropropagación en 1986. Yoshua Bengio publica el primer modelo neuronal de lenguaje con Embeddings en 2003 —el paper es ignorado casi completamente. Yann LeCun en AT&T Bell Labs aplica redes convolucionales a leer cheques bancarios: el primer deep learning en producción industrial.",
+        actors: ["Geoffrey Hinton", "Yoshua Bengio", "Yann LeCun", "Universidad de Toronto", "Universidad de Montreal / MILA"] },
+      { key: "industry", icon: "🏭", label: "Industria", color: T.industry, title: "Google y el poder del corpus",
+        content: "Google (fundada 1998) indexa la web entera y aprende que los métodos simples con datos masivos superan a los sofisticados con pocos datos. AT&T Bell Labs es el único laboratorio industrial relevante para investigación básica. La moda en empresas son los 'sistemas expertos' codificados a mano — fracasan por imposibles de mantener.",
+        actors: ["Meta AI", "Microsoft"] },
+    ],
+  },
+  {
+    period: "2006–2012", label: "El renacimiento: GPUs y escala",
+    intro: "Hinton demuestra que las redes profundas pueden entrenarse si se inicializan bien. Pero el catalizador real es la GPU: una tarjeta gráfica de videojuegos resulta perfecta para las multiplicaciones matriciales en paralelo que requieren las redes neuronales.",
+    cause: "Hinton reinicia la teoría. Las GPUs hacen el entrenamiento práctico. Google tiene los datos.",
+    effect: "AlexNet en 2012 demuestra ante todo el mundo que el deep learning supera cualquier otra aproximación.",
+    tracks: [
+      { key: "academia", icon: "🎓", label: "Academia", color: T.academia, title: "Hinton y sus estudiantes",
+        content: "En 2011, el alumno de Hinton, Abdel-rahman Mohamed, aplica redes profundas a reconocimiento de voz — los resultados son dramáticamente mejores. Ilya Sutskever e Ian Goodfellow son estudiantes en esta era. El conocimiento fluye por arXiv y NeurIPS, no journals.",
+        actors: ["Geoffrey Hinton", "Ilya Sutskever", "Universidad de Toronto"] },
+      { key: "industry", icon: "🏭", label: "Industria", color: T.industry, title: "Google Brain nace en secreto",
+        content: "En 2011, Jeff Dean convence a Google de financiar un proyecto masivo de redes neuronales. Entrenan una red en 16,000 CPUs que detecta caras de gatos en YouTube sin etiquetas. El NYT lo publica en portada. Google contrata a Hinton. El modelo 'acqui-hire' —comprar empresas para obtener su equipo— define la siguiente década.",
+        actors: ["Google Brain"] },
+    ],
+  },
+  {
+    period: "2012–2015", label: "AlexNet y la gran aceleración",
+    intro: "AlexNet no solo gana ImageNet 2012 — gana por un margen tan grande que convierte al campo entero. El margen de error cae de 26% a 15% de golpe. En semanas, todos los laboratorios del mundo reorientan su investigación hacia el deep learning.",
+    cause: "AlexNet prueba que el deep learning escala. El capital ve la oportunidad.",
+    effect: "La atención se vuelve el siguiente problema: ¿cómo hacer que los modelos procesen secuencias largas de texto?",
+    tracks: [
+      { key: "academia", icon: "🎓", label: "Academia", color: T.academia, title: "La ola de los estudiantes",
+        content: "AlexNet la construyen Krizhevsky e Ilya Sutskever —estudiantes de doctorado de Hinton. Ian Goodfellow publica las GANs en 2014. El campo avanza a través de estudiantes de doctorado más que de profesores.",
+        actors: ["Geoffrey Hinton", "Ilya Sutskever", "Yoshua Bengio"] },
+      { key: "industry", icon: "🏭", label: "Industria: Google compra DeepMind",
+        color: T.industry, title: "La adquisición que define el mercado",
+        content: "DeepMind fue fundada en Londres en 2010 por Demis Hassabis —prodigio del ajedrez, diseñador de videojuegos, neurocientífico. En 2013 publican que aprenden a jugar Atari desde píxeles con Reinforcement Learning. Google los compra en enero 2014 por ~$500M, antes de que Meta AI pueda hacerlo. Hassabis negocia autonomía y un comité de ética como condiciones.",
+        actors: ["Demis Hassabis", "DeepMind", "Google Brain", "Meta AI"] },
+      { key: "policy", icon: "🏛️", label: "Primer debate público", color: T.policy,
+        title: "El riesgo existencial entra al mainstream",
+        content: "Nick Bostrom publica 'Superintelligence' (2014). Elon Musk dice que la IA es 'más peligrosa que las armas nucleares'. Hawking firma una carta abierta. Este debate —prematuro para la mayoría de investigadores— motiva directamente la fundación de OpenAI en 2015.",
+        actors: [] },
+    ],
+  },
+  {
+    period: "2014–2017", label: "El problema de la secuencia: nace la atención",
+    intro: "Las redes que triunfan en imágenes no funcionan bien para texto. Los RNNs existen pero tienen memoria corta. La solución surge de un estudiante de doctorado en Montreal observando una falla específica en los modelos de Google — y produce el componente más importante de la IA moderna.",
+    cause: "Los modelos de imagen no sirven para texto largo. Bahdanau observa una falla concreta en los Seq2Seq.",
+    effect: "El Transformer (2017) unifica el campo. BERT y GPT son aplicaciones directas.",
+    tracks: [
+      { key: "academia", icon: "🎓", label: "Academia", color: T.academia, title: "Bahdanau y la idea de la atención",
+        content: "Dzmitri Bahdanau es estudiante de doctorado en la Universidad de Montreal / MILA bajo Yoshua Bengio. En 2014 nota que en los modelos Seq2Seq de Google, las oraciones largas degradan la traducción porque todo se comprime en un vector de tamaño fijo. Su solución: dejar que el decoder 'atienda' a diferentes partes del encoder en cada paso. Eso es el Atención (mecanismo). La idea es de un estudiante, en una universidad, observando una falla en trabajo industrial.",
+        actors: ["Yoshua Bengio", "Universidad de Montreal / MILA"] },
+      { key: "industry", icon: "🏭", label: "Industria: Google radicaliza la atención", color: T.industry,
+        title: "De la atención al Transformer",
+        content: "Google Translate adopta la atención de Bahdanau y mejora dramáticamente. Google Brain va más lejos: ¿qué pasa si eliminamos los RNNs completamente y usamos solo atención? En 2017, ocho investigadores de Google Brain publican 'Attention Is All You Need'. El Transformer es trabajo 100% industrial. OpenAI se funda en 2015 y en estos años se enfoca en reinforcement learning (OpenAI Gym, Dota 2), no en lenguaje.",
+        actors: ["Google Brain", "Attention Is All You Need", "OpenAI"] },
+    ],
+  },
+  {
+    period: "2018–2020", label: "BERT, GPT y la filosofía de la escala",
+    intro: "Una intuición simple cambia todo: en lugar de entrenar un modelo para una tarea específica, preentrenarlo con texto masivo y luego ajustarlo. Google y OpenAI hacen esto de dos formas opuestas y ambas resultan correctas para propósitos distintos.",
+    cause: "El Transformer (2017) es la base. El preentrenamiento masivo es la idea que lo hace útil a escala.",
+    effect: "GPT-3 en 2020 demuestra que la escala produce capacidades emergentes impredecibles.",
+    tracks: [
+      { key: "industry", icon: "🏭", label: "Google vs OpenAI", color: T.industry,
+        title: "BERT y GPT-1: dos filosofías",
+        content: "Google publica BERT (2018): Transformer bidireccional, preentrenado en Wikipedia, ideal para comprensión. OpenAI publica GPT-1 (2018): Transformer unidireccional, preentrenado para predecir la siguiente palabra, ideal para generación. La elección de OpenAI de apostar por la generación resulta ser la correcta para chatbots.",
+        actors: ["Google Brain", "OpenAI", "DeepMind", "Microsoft"] },
+      { key: "money", icon: "💰", label: "Capital", color: T.money,
+        title: "Microsoft invierte $1B en OpenAI (2019)",
+        content: "OpenAI necesitaba infraestructura computacional de Azure para entrenar GPT-3 —que costará ~$12M. Microsoft necesitaba un golpe de efecto en IA frente a Google. En 2019 anuncian la alianza. La estructura 'capped-profit' de OpenAI permite atraer este capital sin abandonar formalmente su misión.",
+        actors: ["Microsoft", "OpenAI"] },
+    ],
+  },
+  {
+    period: "2021–2022", label: "La gran escisión y el alineamiento",
+    intro: "GPT-3 existe pero no es útil para el público: completa texto, no sigue instrucciones. RLHF resuelve esto. Mientras tanto, una fractura filosófica en OpenAI produce Anthropic — el laboratorio más serio sobre seguridad en IA.",
+    cause: "GPT-3 demuestra capacidades emergentes. La pregunta ya no es 'si' sino 'qué tan rápido' y 'a qué costo de seguridad'.",
+    effect: "ChatGPT (noviembre 2022) lleva todo esto al público. Nada vuelve a ser igual.",
+    tracks: [
+      { key: "industry", icon: "🏭", label: "OpenAI: InstructGPT", color: T.industry,
+        title: "Hacer modelos que sigan instrucciones",
+        content: "John Schulman y Paul Christiano lideran RLHF en OpenAI. InstructGPT (2022): evaluadores humanos califican pares de respuestas; se entrena un modelo de recompensa; se usa RL para optimizar el LLM. El modelo se vuelve más útil y menos tóxico. El paradigma del 'asistente' nace. Sin RLHF, GPT-3 era impresionante para investigadores pero no era ChatGPT.",
+        actors: ["OpenAI", "RLHF"] },
+      { key: "industry", icon: "🏭", label: "La escisión: se funda Anthropic", color: T.concept,
+        title: "Siete investigadores salen de OpenAI",
+        content: "Dario Amodei (VP de Investigación), Daniela Amodei, Tom Brown (líder de GPT-3), Chris Olah (interpretabilidad), Sam McCandlish, Jack Clark y Jared Kaplan salen en 2021. La razón: OpenAI prioriza capacidades sobre seguridad. Fundan Anthropic y desarrollan Constitutional AI: en lugar de solo RLHF, el modelo se entrena con principios éticos explícitos.",
+        actors: ["Dario Amodei", "Anthropic", "Chris Olah", "RLHF"] },
+    ],
+  },
+  {
+    period: "2022–2025", label: "El mundo cambia de conversación",
+    intro: "ChatGPT no es tecnológicamente el sistema más avanzado de noviembre 2022. Pero es el primero con una interfaz de conversación sin fricción, gratis. 100 millones de usuarios en 60 días. Lo que sigue es la mayor aceleración de adopción tecnológica en la historia.",
+    cause: "ChatGPT demuestra product-market fit masivo. El capital llega.",
+    effect: "La pregunta ya no es técnica sino filosófica: ¿qué queremos que hagan estas máquinas?",
+    tracks: [
+      { key: "industry", icon: "🏭", label: "Los cuatro laboratorios", color: T.industry,
+        title: "OpenAI, Anthropic, Google, Meta",
+        content: "GPT-4 (OpenAI), Gemini (Google DeepMind), Claude (Anthropic) y LLaMA (Meta AI) compiten. Meta apuesta por open source: LLaMA puede descargarse y modificarse. Yann LeCun es el crítico más prominente de la hipótesis AGI-por-escala. DeepSeek (China, 2025) publica R1 comparable a GPT-o1 a una fracción del costo, sacudiendo los mercados.",
+        actors: ["OpenAI", "Anthropic", "DeepMind", "Meta AI", "Sam Altman", "Dario Amodei", "Yann LeCun"] },
+      { key: "policy", icon: "🏛️", label: "Los gobiernos reaccionan", color: T.policy,
+        title: "Regulación, Nobel y drama en OpenAI",
+        content: "La UE aprueba el AI Act (2024). EE.UU. emite executive orders. El consejo de OpenAI destituye a Sam Altman un viernes de noviembre 2023; el lunes está de regreso. Ilya Sutskever, que votó por la destitución, termina saliendo para fundar Safe Superintelligence. Geoffrey Hinton, Yoshua Bengio e Yann LeCun reciben el Premio Nobel de Física 2024.",
+        actors: ["Sam Altman", "Ilya Sutskever", "Geoffrey Hinton", "Microsoft"] },
+      { key: "money", icon: "💰", label: "La mayor movilización de capital", color: T.money,
+        title: "$500B y la infraestructura como campo de batalla",
+        content: "Microsoft ha invertido $13B+ en OpenAI. Amazon invierte $4B en Anthropic. El proyecto Stargate anuncia $500B en infraestructura de IA. Nvidia se convierte en la empresa más valiosa del mundo. Entrenar modelos de frontera cuesta $100M+ por run. Solo 3-4 entidades en el mundo pueden hacerlo.",
+        actors: ["Microsoft", "Anthropic"] },
+    ],
+  },
+];
+
+function TrackBlock({ track, onEntity }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <button onClick={() => setOpen(o => !o)} style={{
+        width: "100%", background: open ? track.color + "12" : "transparent",
+        border: `1px solid ${open ? track.color : T.border}`,
+        borderLeft: `3px solid ${track.color}`,
+        borderRadius: 6, padding: "9px 12px",
+        cursor: "pointer", textAlign: "left",
+        display: "flex", alignItems: "center", gap: 8,
+      }}>
+        <span style={{ fontSize: 14 }}>{track.icon}</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 9, color: track.color, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 1 }}>
+            {track.label}
+          </div>
+          <div style={{ fontSize: 12, color: T.text }}>{track.title}</div>
+        </div>
+        <span style={{ color: T.muted, fontSize: 11 }}>{open ? "▲" : "▼"}</span>
+      </button>
+      {open && (
+        <div style={{
+          background: T.s2, border: `1px solid ${T.border}`, borderTop: "none",
+          borderRadius: "0 0 6px 6px", padding: "11px 13px",
+        }}>
+          <LinkedText
+            text={track.content} onEntity={onEntity}
+            style={{ fontSize: 12, color: T.muted, lineHeight: 1.8, display: "block", marginBottom: 8 }}
+          />
+          {track.actors && track.actors.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap" }}>
+              {track.actors.map(a => {
+                const ent = ENTITIES[a];
+                const col = ent ? ({ person: T.academia, institution: T.industry, concept: T.concept, paper: T.paper }[ent.type] || T.industry) : T.muted;
+                return ent
+                  ? <EntityTag key={a} name={a} color={col} onClick={onEntity} />
+                  : <span key={a} style={{ fontSize: 10, padding: "2px 8px", borderRadius: 3, background: T.dim, color: T.muted, margin: "2px 3px 2px 0", display: "inline-block" }}>{a}</span>;
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MomentBlock({ moment, onEntity }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <button onClick={() => setOpen(o => !o)} style={{
+        width: "100%", background: open ? "rgba(200,169,110,0.07)" : T.s1,
+        border: `1px solid ${open ? T.industry : T.border}`,
+        borderRadius: 8, padding: "13px 15px",
+        cursor: "pointer", textAlign: "left",
+        display: "flex", alignItems: "flex-start", gap: 11,
+      }}>
+        <div style={{
+          width: 7, height: 7, borderRadius: "50%",
+          background: T.industry, flexShrink: 0,
+          boxShadow: open ? `0 0 8px ${T.industry}` : "none",
+          marginTop: 6,
+        }} />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 9, color: T.industry, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 3 }}>
+            {moment.period}
+          </div>
+          <div style={{ fontSize: 15, fontFamily: "Georgia, serif", color: T.text, lineHeight: 1.3 }}>
+            {moment.label}
+          </div>
+          {!open && (
+            <div style={{ fontSize: 11, color: T.muted, marginTop: 4, lineHeight: 1.6 }}>
+              {moment.intro.slice(0, 90)}…
+            </div>
+          )}
+        </div>
+        <span style={{ color: T.muted, fontSize: 13, flexShrink: 0 }}>{open ? "▲" : "▼"}</span>
+      </button>
+
+      {open && (
+        <div style={{
+          background: T.bg, border: `1px solid ${T.border}`, borderTop: "none",
+          borderRadius: "0 0 8px 8px", padding: "14px 13px",
+        }}>
+          <LinkedText
+            text={moment.intro} onEntity={onEntity}
+            style={{ fontSize: 12, color: T.muted, lineHeight: 1.85, display: "block", marginBottom: 14, borderLeft: `2px solid ${T.dim}`, paddingLeft: 11 }}
+          />
+          {moment.cause && (
+            <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+              <div style={{ flex: 1, minWidth: 130, background: "rgba(126,184,200,0.07)", border: "1px solid rgba(126,184,200,0.2)", borderRadius: 5, padding: "8px 10px" }}>
+                <div style={{ fontSize: 8, color: T.academia, letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 3 }}>← Por qué ocurre</div>
+                <div style={{ fontSize: 11, color: T.academia, lineHeight: 1.65 }}>{moment.cause}</div>
+              </div>
+              <div style={{ flex: 1, minWidth: 130, background: "rgba(200,169,110,0.07)", border: "1px solid rgba(200,169,110,0.2)", borderRadius: 5, padding: "8px 10px" }}>
+                <div style={{ fontSize: 8, color: T.industry, letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 3 }}>→ Qué produce</div>
+                <div style={{ fontSize: 11, color: T.industry, lineHeight: 1.65 }}>{moment.effect}</div>
+              </div>
+            </div>
+          )}
+          <div style={{ fontSize: 9, color: T.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>
+            Frentes simultáneos
+          </div>
+          {moment.tracks.map((track, i) => (
+            <TrackBlock key={i} track={track} onEntity={onEntity} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [entity, setEntity] = useState(null);
+  const [history, setHistory] = useState([]);
+
+  const openEntity = (name) => {
+    if (!ENTITIES[name]) return;
+    if (entity) setHistory(h => [...h, entity]);
+    setEntity(name);
+  };
+  const closeEntity = () => {
+    if (history.length > 0) {
+      setEntity(history[history.length - 1]);
+      setHistory(h => h.slice(0, -1));
+    } else {
+      setEntity(null);
+    }
+  };
+
+  return (
+    <div style={{ background: T.bg, minHeight: "100vh", color: T.text, fontFamily: "system-ui, sans-serif" }}>
+      {/* Header */}
+      <div style={{
+        padding: "26px 18px 18px",
+        borderBottom: `1px solid ${T.border}`,
+        background: `radial-gradient(ellipse at 20% 60%, rgba(200,169,110,0.06) 0%, transparent 60%)`,
+      }}>
+        <div style={{ fontSize: 9, color: T.industry, letterSpacing: "0.28em", textTransform: "uppercase", marginBottom: 7 }}>
+          Historia causal · IA Generativa en Lenguaje
+        </div>
+        <h1 style={{ fontFamily: "Georgia, serif", fontSize: 22, fontWeight: 400, lineHeight: 1.25, margin: "0 0 9px" }}>
+          El lenguaje <em style={{ color: T.industry }}>aprendido</em><br />por las máquinas
+        </h1>
+        <p style={{ fontSize: 11, color: T.muted, lineHeight: 1.75, margin: "0 0 14px" }}>
+          Toca cualquier momento para expandirlo. Toca nombres subrayados para ver la ficha de esa persona, institución o concepto.
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          {[[T.academia,"🎓 Academia"],[T.industry,"🏭 Industria"],[T.policy,"🏛️ Política"],[T.money,"💰 Capital"],[T.concept,"◈ Concepto"],[T.paper,"📄 Paper"]].map(([c,l])=>(
+            <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:T.muted }}>
+              <div style={{ width:3, height:12, borderRadius:2, background:c }} />{l}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Timeline */}
+      <div style={{ padding: "14px 13px 48px" }}>
+        <div style={{ fontSize: 9, color: T.dim, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10 }}>
+          {MOMENTS.length} momentos · 1956 → 2025
+        </div>
+        {MOMENTS.map((m, i) => (
+          <MomentBlock key={i} moment={m} onEntity={openEntity} />
+        ))}
+      </div>
+
+      <div style={{ textAlign:"center", padding:"0 18px 28px", fontSize:10, color:T.dim, letterSpacing:"0.07em", borderTop:`1px solid ${T.border}`, paddingTop:18 }}>
+        La innovación no es lineal — es un ecosistema de frentes que se alimentan mutuamente
+      </div>
+
+      {/* Entity sheet */}
+      {entity && ENTITIES[entity] && (
+        <EntitySheet
+          entity={ENTITIES[entity]} name={entity}
+          onClose={closeEntity} onNavigate={openEntity}
+        />
+      )}
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
